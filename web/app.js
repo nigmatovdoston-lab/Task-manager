@@ -301,6 +301,7 @@
 
     var moon = {
       orbit: orbit,
+      pivot: pivot,
       mesh: mesh,
       subtask: subtask,
       speed: 0.006 + index * 0.0025,
@@ -361,6 +362,7 @@
     var body = {
       task: task,
       orbit: orbit,
+      ring: ring,
       mesh: mesh,
       moons: moons,
       orbitSpeed: 0.0016 + index * 0.00018
@@ -515,6 +517,8 @@
     var body = bodies[index];
     if (!body) return;
 
+    cancelDelete();
+
     var world = new THREE.Vector3();
     body.mesh.getWorldPosition(world);
 
@@ -533,6 +537,7 @@
   }
 
   function clearSelection() {
+    cancelDelete();
     if (selected === null) return;
     selected = null;
     startFlight(OVERVIEW_POS);
@@ -542,14 +547,77 @@
   /* ============================================================= изменения */
 
   function addTask(name) {
+    // орбиту берём за самой дальней из существующих: после удалений
+    // счётчик задач уже не годится — новая планета села бы на чужое кольцо
+    var outer = 8;
+    tasks.forEach(function (t) { outer = Math.max(outer, t.radius); });
+
     var task = {
       name: name,
-      radius: 16 + tasks.length * 8,
+      radius: outer + 8,
       size: 2.3 + Math.random() * 0.5,
       subtasks: []
     };
     tasks.push(task);
     createBody(task, tasks.length - 1);
+    renderPanels();
+  }
+
+  function disposeTree(root) {
+    root.traverse(function (obj) {
+      if (obj.geometry) obj.geometry.dispose();
+      var material = obj.material;
+      if (!material) return;
+      (Array.isArray(material) ? material : [material]).forEach(function (m) {
+        if (m.map) m.map.dispose();
+        m.dispose();
+      });
+    });
+  }
+
+  function removeTask(index) {
+    var body = bodies[index];
+    if (!body) return;
+
+    cancelDelete();
+    if (selected === index) clearSelection();
+    else if (selected !== null && selected > index) selected--;
+
+    scene.remove(body.orbit);
+    scene.remove(body.ring);
+    disposeTree(body.orbit);
+    disposeTree(body.ring);
+
+    var picked = pickTargets.indexOf(body.mesh);
+    if (picked !== -1) pickTargets.splice(picked, 1);
+
+    tasks.splice(index, 1);
+    bodies.splice(index, 1);
+    // индексы съехали — raycast возвращает userData.index, его надо поправить
+    bodies.forEach(function (b, i) { b.mesh.userData.index = i; });
+
+    renderPanels();
+  }
+
+  function removeSubtask(taskIndex, subIndex) {
+    var task = tasks[taskIndex];
+    var body = bodies[taskIndex];
+    if (!task || !body) return;
+
+    var moon = body.moons[subIndex];
+    body.mesh.remove(moon.orbit);
+    disposeTree(moon.orbit);
+
+    task.subtasks.splice(subIndex, 1);
+    body.moons.splice(subIndex, 1);
+
+    // подтягиваем оставшиеся спутники, чтобы не зияла пустая орбита
+    body.moons.forEach(function (m, i) {
+      m.pivot.position.x = task.size * 1.9 + i * 0.85;
+      m.speed = 0.006 + i * 0.0025;
+    });
+
+    refreshBodyColor(taskIndex);
     renderPanels();
   }
 
@@ -584,6 +652,7 @@
   var progressFill = document.getElementById('progressFill');
   var newTaskInput = document.getElementById('newTaskInput');
   var newSubtaskInput = document.getElementById('newSubtaskInput');
+  var deleteTaskBtn = document.getElementById('deleteTaskBtn');
 
   function renderPanels() {
     var open = selected !== null;
@@ -593,27 +662,79 @@
     else renderTaskList();
   }
 
+  // удаление задачи спрашивает подтверждение вторым нажатием: диалогами
+  // пользоваться нельзя — в WebView без WebChromeClient confirm() молча вернёт false
+  var pendingDelete = null;
+  var pendingTimer = 0;
+
+  function armDelete(index) {
+    pendingDelete = index;
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(function () {
+      pendingDelete = null;
+      renderPanels();
+    }, 3000);
+    renderPanels();
+  }
+
+  function cancelDelete() {
+    if (pendingDelete === null) return;
+    pendingDelete = null;
+    clearTimeout(pendingTimer);
+  }
+
+  function buildRow(extraClass) {
+    var row = document.createElement('div');
+    row.className = 'tg-row' + (extraClass ? ' ' + extraClass : '');
+    var main = document.createElement('button');
+    main.type = 'button';
+    main.className = 'tg-row-main';
+    row.appendChild(main);
+    return { row: row, main: main };
+  }
+
+  function buildDeleteButton(label, onClick) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tg-row-del';
+    button.textContent = '×';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
   function renderTaskList() {
     taskRows.textContent = '';
     tasks.forEach(function (task, index) {
-      var row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'tg-row';
+      var parts = buildRow();
 
-      var name = document.createElement('div');
+      var name = document.createElement('span');
       name.className = 'tg-row-name';
       name.textContent = task.name;
 
-      var meta = document.createElement('div');
+      var meta = document.createElement('span');
       meta.className = 'tg-row-meta';
       meta.textContent = task.subtasks.length
         ? doneCount(task) + ' из ' + task.subtasks.length + ' подзадач'
         : 'нет подзадач';
 
-      row.appendChild(name);
-      row.appendChild(meta);
-      row.addEventListener('click', function () { selectTask(index); });
-      taskRows.appendChild(row);
+      parts.main.appendChild(name);
+      parts.main.appendChild(meta);
+      parts.main.addEventListener('click', function () { selectTask(index); });
+
+      var armed = pendingDelete === index;
+      var del = buildDeleteButton('Удалить задачу «' + task.name + '»', function () {
+        if (armed) removeTask(index);
+        else armDelete(index);
+      });
+      if (armed) {
+        del.classList.add('is-armed');
+        del.textContent = 'точно?';
+      }
+
+      parts.row.appendChild(del);
+      taskRows.appendChild(parts.row);
     });
   }
 
@@ -627,24 +748,32 @@
 
     subtaskRows.textContent = '';
     task.subtasks.forEach(function (subtask, index) {
-      var row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'tg-row tg-row--subtask';
+      var parts = buildRow('tg-row--subtask');
+      parts.main.classList.add('tg-row-main--inline');
 
       var dot = document.createElement('span');
       dot.className = 'tg-dot';
       dot.style.background = STATUS[subtask.status].color;
-      dot.style.flexShrink = '0';
 
       var name = document.createElement('span');
       name.className = 'tg-row-name' + (subtask.status === 'done' ? ' tg-row-name--done' : '');
       name.textContent = subtask.name;
 
-      row.appendChild(dot);
-      row.appendChild(name);
-      row.addEventListener('click', function () { cycleStatus(selected, index); });
-      subtaskRows.appendChild(row);
+      parts.main.appendChild(dot);
+      parts.main.appendChild(name);
+      parts.main.addEventListener('click', function () { cycleStatus(selected, index); });
+
+      parts.row.appendChild(buildDeleteButton(
+        'Удалить подзадачу «' + subtask.name + '»',
+        function () { removeSubtask(selected, index); }
+      ));
+
+      subtaskRows.appendChild(parts.row);
     });
+
+    var armed = pendingDelete === selected;
+    deleteTaskBtn.textContent = armed ? 'Нажмите ещё раз — задача удалится' : 'Удалить задачу';
+    deleteTaskBtn.classList.toggle('is-armed', armed);
   }
 
   /* ================================================================ события */
@@ -678,6 +807,12 @@
     });
 
     document.getElementById('closeBtn').addEventListener('click', clearSelection);
+
+    deleteTaskBtn.addEventListener('click', function () {
+      if (selected === null) return;
+      if (pendingDelete === selected) removeTask(selected);
+      else armDelete(selected);
+    });
 
     document.getElementById('addTaskBtn').addEventListener('click', submitTask);
     newTaskInput.addEventListener('keydown', function (e) {
