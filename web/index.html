@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Galaxy</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05060a">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="tg-app">
+  <div class="tg-stage" id="stage"></div>
+
+  <header class="tg-header">
+    <h1 class="tg-title">Task Galaxy</h1>
+    <p class="tg-hint">
+      <span class="tg-hint--mouse">тащите мышью — вращение · колесо — приближение<br>клик по планете — открыть задачу</span>
+      <span class="tg-hint--touch">проведите — поворот · щипок — приближение<br>тап по планете — открыть задачу</span>
+    </p>
+  </header>
+
+  <!-- список задач: виден, пока ни одна планета не выбрана -->
+  <aside class="tg-panel tg-panel--list" id="listPanel">
+    <h2 class="tg-panel-title">Задачи</h2>
+    <div class="tg-compose">
+      <input class="tg-input" id="newTaskInput" type="text" placeholder="Новая задача…" autocomplete="off">
+      <button class="tg-add" id="addTaskBtn" type="button" aria-label="Добавить задачу">+</button>
+    </div>
+    <div class="tg-rows" id="taskRows"></div>
+  </aside>
+
+  <!-- карточка выбранной планеты -->
+  <aside class="tg-panel tg-panel--detail" id="detailPanel" hidden>
+    <div class="tg-detail-head">
+      <h2 class="tg-detail-title" id="detailTitle"></h2>
+      <button class="tg-close" id="closeBtn" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <p class="tg-detail-sub" id="detailCount"></p>
+    <div class="tg-progress"><div class="tg-progress-fill" id="progressFill"></div></div>
+    <p class="tg-detail-note">нажмите на подзадачу, чтобы изменить статус</p>
+    <div class="tg-rows" id="subtaskRows"></div>
+    <div class="tg-compose">
+      <input class="tg-input" id="newSubtaskInput" type="text" placeholder="Новая подзадача…" autocomplete="off">
+      <button class="tg-add" id="addSubtaskBtn" type="button" aria-label="Добавить подзадачу">+</button>
+    </div>
+  </aside>
+
+  <footer class="tg-legend">
+    <span class="tg-legend-item"><i class="tg-dot tg-dot--done"></i>готово</span>
+    <span class="tg-legend-item"><i class="tg-dot tg-dot--progress"></i>в процессе</span>
+    <span class="tg-legend-item"><i class="tg-dot tg-dot--todo"></i>не начато</span>
+  </footer>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

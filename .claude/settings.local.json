@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(python -c \"import sys; print\\(sys.version\\)\")",
+      "PowerShell(python -c \"import pyxlsb; print\\('pyxlsb ok', pyxlsb.__file__\\)\")",
+      "PowerShell(Get-Item \"C:\\\\Users\\\\Asus\\\\Downloads\\\\Telegram Desktop\\\\1. Фин-Упр учет 2025 \\(soft\\).xlsb\" | Select-Object Name,Length,LastWriteTime | Format-List; foreach\\($c in @\\('py','python3','python'\\)\\){ $p=\\(Get-Command $c -ErrorAction SilentlyContinue\\); if\\($p\\){ \"$c -> $\\($p.Source\\)\" } })",
+      "PowerShell($src = \"C:\\\\Users\\\\Asus\\\\.claude\\\\projects\\\\G-----------Google-AI-Studio------------\\\\82589250-887e-437f-96ab-47455a0deedf\\\\tool-results\\\\toolu_01HVoAJ4ZgtiJAAw2FJDqHT8.txt\"; $j = Get-Content $src -Raw | ConvertFrom-Json; $out = \"C:\\\\Users\\\\Asus\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\G-----------Google-AI-Studio------------\\\\82589250-887e-437f-96ab-47455a0deedf\\\\scratchpad\\\\support.js\"; $j.content | Out-File -FilePath $out -Encoding utf8; \\(Get-Content $out | Measure-Object -Line\\).Lines)",
+      "PowerShell(foreach\\($c in @\\('py','python','python3','node','npx'\\)\\){ $p = Get-Command $c -ErrorAction SilentlyContinue; if\\($p\\){ \"$c -> $\\($p.Source\\)\" } })",
+      "PowerShell(node \"C:\\\\Users\\\\Asus\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\G-----------Google-AI-Studio------------\\\\82589250-887e-437f-96ab-47455a0deedf\\\\scratchpad\\\\fetch-assets.js\" \"G:\\\\��� ���\\\\Google AI Studio\\\\���⥪���\")",
+      "PowerShell(foreach\\($c in @\\('git','gh'\\)\\){ $p = Get-Command $c -ErrorAction SilentlyContinue; if\\($p\\){ \"$c -> $\\($p.Source\\)\" } else { \"$c -> НЕТ\" } }; \"\"; Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null } | Select-Object Name, @{n='Свободно_ГБ';e={[math]::Round\\($_.Free/1GB,1\\)}} | Format-Table -AutoSize | Out-String -Width 60)",
+      "PowerShell(\"user.name  = $\\(git config --global user.name\\)\"; \"user.email = $\\(git config --global user.email\\)\"; \"autocrlf   = $\\(git config --global core.autocrlf\\)\"; \"версия     = $\\(git --version\\)\")"
+    ]
+  }
+}

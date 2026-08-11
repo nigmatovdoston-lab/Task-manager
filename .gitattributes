@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# на CI это шелл-скрипт: с CRLF ломается shebang
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+
+*.jar binary
+*.woff2 binary
+*.png binary
+*.apk binary
