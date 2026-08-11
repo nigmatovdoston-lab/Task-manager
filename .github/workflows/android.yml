@@ -23,7 +23,25 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      # логи запуска недоступны без авторизации, а аннотации — доступны,
+      # поэтому причину падения выносим в аннотацию
+      - name: Причина падения
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/build.log"
+          msg=$(
+            grep -E -m 30 '(error:|ERROR|FAILED|What went wrong|Caused by|Execution failed)' "$log" || true
+            echo '--- хвост лога ---'
+            tail -c 1500 "$log"
+          )
+          msg="${msg//'%'/'%25'}"
+          msg="${msg//$'\n'/'%0A'}"
+          msg="${msg//$'\r'/'%0D'}"
+          echo "::error::$msg"
 
       - uses: actions/upload-artifact@v4
         with:
